@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://reviewmind.ai/schema/output.schema.json",
+  "title": "ReviewMind Inference Output",
+  "description": "Dataset-aware, model-agnostic output contract for aspect-based sentiment analysis and rating prediction. Designed to be compatible with major public ABSA and review datasets (SemEval, Amazon/Yelp Reviews) and robust to weak/derived supervision.",
+  "type": "object",
+  "required": ["review_id", "language", "aspects", "overall_rating"],
+  "properties": {
+    "review_id": {
+      "type": "string",
+      "description": "Opaque identifier carried from dataset source (or generated at ingestion time)."
+    },
+    "language": {
+      "type": "string",
+      "enum": ["en", "tr"],
+      "description": "ISO-639-1 language code. Restricted to languages with reliable public datasets."
+    },
+    "aspects": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["term", "sentiment"],
+        "properties": {
+          "term": {
+            "type": "string",
+            "description": "Aspect term or category. Free-form to support datasets with open vocabularies (e.g., Amazon/Yelp) and fixed vocabularies (e.g., SemEval)."
+          },
+          "sentiment": {
+            "type": "string",
+            "enum": ["negative", "neutral", "positive"],
+            "description": "3-class sentiment to align with SemEval ABSA standards and allow lossless mapping from finer-grained datasets."
+          },
+          "polarity_score": {
+            "type": "number",
+            "minimum": -1.0,
+            "maximum": 1.0,
+            "description": "Optional continuous polarity for datasets providing real-valued sentiment or for post-hoc calibration."
+          },
+          "confidence": {
+            "type": "number",
+            "minimum": 0.0,
+            "maximum": 1.0,
+            "description": "Model confidence. Optional to support datasets without gold confidence annotations."
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "overall_rating": {
+      "type": "number",
+      "minimum": 1.0,
+      "maximum": 5.0,
+      "multipleOf": 0.1,
+      "description": "Overall numeric rating (1–5). Supports Amazon/Yelp-style star ratings and regression-friendly evaluation (RMSE)."
+    },
+    "rating_source": {
+      "type": "string",
+      "enum": ["gold", "derived", "predicted"],
+      "default": "predicted",
+      "description": "Indicates whether the rating comes directly from the dataset (gold), is derived from aspect sentiments, or predicted by the model."
+    },
+    "metadata": {
+      "type": "object",
+      "description": "Optional dataset-specific fields preserved for reproducibility and analysis.",
+      "properties": {
+        "dataset": { "type": "string", "description": "Dataset name (e.g., SemEval-2016, Amazon-Reviews)." },
+        "domain": { "type": "string", "description": "Domain/category (e.g., electronics, restaurants)." },
+        "split": { "type": "string", "enum": ["train", "validation", "test"] }
+      },
+      "additionalProperties": true
+    }
+  },
+  "additionalProperties": false
+}

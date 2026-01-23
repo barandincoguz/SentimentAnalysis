@@ -1,0 +1,13 @@
+model:
+  name: qwen/Qwen2.5-7B-Instruct
+  revision: main
+  trust_remote_code: true
+
+tokenizer:
+  use_fast: true
+  padding_side: left
+
+runtime:
+  device: mps        # apple silicon
+  dtype: bfloat16
+  max_seq_length: 4096
