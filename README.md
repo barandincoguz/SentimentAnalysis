@@ -39,18 +39,20 @@ ReviewMind is an end-to-end **Aspect-Based Sentiment Analysis (ABSA)** system th
 ### What It Does
 
 Given a user review like:
+
 ```
-"The product quality is amazing and delivery was super fast, 
+"The product quality is amazing and delivery was super fast,
 but the packaging was damaged."
 ```
 
 ReviewMind outputs:
+
 ```json
 {
   "aspects": [
-    {"aspect": "quality", "sentiment": "positive"},
-    {"aspect": "delivery", "sentiment": "positive"},
-    {"aspect": "packaging", "sentiment": "negative"}
+    { "aspect": "quality", "sentiment": "positive" },
+    { "aspect": "delivery", "sentiment": "positive" },
+    { "aspect": "packaging", "sentiment": "negative" }
   ],
   "rating": 3.8
 }
@@ -69,11 +71,13 @@ ReviewMind outputs:
 ## ✨ Key Features
 
 ### 🤖 Hybrid AI Architecture
+
 - **Fine-tuned LLM**: Qwen2.5-7B with LoRA/QLoRA for aspect extraction and sentiment classification
 - **Ensemble ML**: XGBoost + CatBoost + LightGBM with Ridge meta-learner for rating prediction
 - **Multi-task Learning**: Joint training for aspect detection, sentiment analysis, and rating regression
 
 ### 🚀 Production-Ready
+
 - **FastAPI Backend**: RESTful API with < 2s inference latency
 - **Modular Design**: Separated concerns for easy maintenance and extensibility
 - **Configuration-Driven**: YAML-based hyperparameter management
@@ -81,12 +85,14 @@ ReviewMind outputs:
 - **Comprehensive Logging**: Structured logging for debugging and monitoring
 
 ### 📊 Advanced Feature Engineering
+
 - **43+ Features**: Aspect-based, text-based, quality-based, and interaction features
 - **Configurable Lexicons**: Domain-specific sentiment dictionaries
 - **Quality Scoring**: Automatic LLM output quality assessment
 - **Weighted Predictions**: Confidence-based sample weighting
 
 ### 🎓 Research-Grade
+
 - **Reproducible**: Fixed random seeds, versioned datasets, documented experiments
 - **Well-Documented**: Complete SRS, MDD, DRS, and training plans
 - **Extensible**: Easy to add new models, features, or evaluation metrics
@@ -139,7 +145,7 @@ ReviewMind outputs:
 ### Prerequisites
 
 - **Python**: 3.10 or higher
-- **Hardware**: 
+- **Hardware**:
   - Apple Silicon (M1/M2/M3/M4) with Metal support (recommended)
   - OR NVIDIA GPU with CUDA support
   - Minimum 16GB RAM (24GB recommended for training)
@@ -247,7 +253,7 @@ reviews = [
 ]
 
 response = requests.post(
-    "http://localhost:8000/batch-analyze",
+    "http://localhost:8000/analyze/batch",
     json={"reviews": reviews}
 )
 results = response.json()
@@ -262,6 +268,7 @@ results = response.json()
 **Base Model**: [Qwen/Qwen2.5-7B-Instruct](https://huggingface.co/Qwen/Qwen2.5-7B-Instruct)
 
 **Fine-Tuning Strategy**:
+
 - **Method**: Parameter-Efficient Fine-Tuning (PEFT) with LoRA
 - **LoRA Configuration**:
   - Rank (r): 16
@@ -272,6 +279,7 @@ results = response.json()
 - **Precision**: bfloat16 computation
 
 **Training Configuration**:
+
 - Batch size: 1-2 with gradient accumulation
 - Epochs: 3-5
 - Learning rate: 2e-4 with cosine scheduler
@@ -279,6 +287,7 @@ results = response.json()
 - Warmup: 5% of total steps
 
 **Model Capabilities**:
+
 - Structured JSON output generation
 - Multi-task learning (aspect extraction + sentiment classification)
 - Multilingual support (English + Turkish)
@@ -289,27 +298,28 @@ results = response.json()
 **Architecture**: Stacked Ensemble with Meta-Learning
 
 **Base Models**:
+
 1. **XGBoost Regressor**
    - RandomizedSearchCV for hyperparameter tuning
    - 20 iterations, 5-fold cross-validation
    - Objective: `reg:squarederror`
-   
 2. **CatBoost Regressor**
    - MAE loss function
    - Early stopping (50 rounds)
    - Max depth: 6, Iterations: 1000
-   
 3. **LightGBM Regressor**
    - Leaf-wise growth strategy
    - Early stopping (50 rounds)
    - Num leaves: 31, Iterations: 1000
 
 **Meta-Learner**: Ridge Regression (α=0.5)
+
 - Combines predictions from base models
 - Trained on out-of-fold predictions
 - Prevents overfitting through regularization
 
 **Feature Engineering** (43 features):
+
 - **Aspect Features** (8): Positive/negative/neutral counts, ratios, net score, entropy
 - **Text Features** (25): Sentiment keywords, punctuation signals, linguistic markers
 - **Quality Features** (6): Generic aspect detection, diversity scores
@@ -322,9 +332,11 @@ results = response.json()
 ### Endpoints
 
 #### `POST /analyze`
+
 Analyze a single review
 
 **Request**:
+
 ```json
 {
   "text": "Amazing product!",
@@ -333,31 +345,30 @@ Analyze a single review
 ```
 
 **Response**:
+
 ```json
 {
   "text": "Amazing product!",
-  "aspects": [
-    {"aspect": "quality", "sentiment": "positive"}
-  ],
+  "aspects": [{ "aspect": "quality", "sentiment": "positive" }],
   "rating": 4.8,
   "processing_time": 1.23
 }
 ```
 
-#### `POST /batch-analyze`
+#### `POST /analyze/batch`
+
 Analyze multiple reviews in one request
 
 **Request**:
+
 ```json
 {
-  "reviews": [
-    {"text": "Great quality!"},
-    {"text": "Poor service."}
-  ]
+  "reviews": [{ "text": "Great quality!" }, { "text": "Poor service." }]
 }
 ```
 
 **Response**:
+
 ```json
 {
   "results": [
@@ -378,9 +389,11 @@ Analyze multiple reviews in one request
 ```
 
 #### `POST /feedback`
+
 Submit feedback for model improvement
 
 **Request**:
+
 ```json
 {
   "review_text": "...",
@@ -409,12 +422,13 @@ python src/training/train.py
 ```
 
 **Data Format**:
+
 ```json
 {
   "instruction": "Analyze the following review...",
   "input": "The product quality is excellent!",
   "output": {
-    "aspects": [{"aspect": "quality", "sentiment": "positive"}],
+    "aspects": [{ "aspect": "quality", "sentiment": "positive" }],
     "rating": 5.0
   }
 }
@@ -428,12 +442,14 @@ python -m src.training.train_ensemble_refactored
 ```
 
 **Configuration**: Edit `configs/ensemble_config.yaml` to customize:
+
 - Data paths
 - Model hyperparameters
 - Feature engineering settings
 - Training parameters
 
 **Output**:
+
 - Trained models: `models/rating_production/`
 - Predictions: `predictions_test.csv`
 - Feature importance: `feature_importance_xgboost.csv`
@@ -453,6 +469,7 @@ python src/utils/merge_models.py
 ### Data Sources
 
 **Primary Datasets**:
+
 1. **SemEval-2014 Task 4**: Restaurant and Laptop reviews with aspect annotations
 2. **Amazon Product Reviews**: Multi-domain product reviews
 3. **Custom Annotated Data**: Semi-automatically labeled using weak supervision
@@ -460,6 +477,7 @@ python src/utils/merge_models.py
 ### Annotation Strategy
 
 **Semi-Supervised Approach**:
+
 1. Base LLM generates pseudo-labels for raw reviews
 2. Human validation on stratified sample (20%)
 3. Iterative refinement based on validation feedback
@@ -469,15 +487,15 @@ python src/utils/merge_models.py
 
 Closed aspect set for consistency:
 
-| Aspect | Description |
-|--------|-------------|
-| `quality` | Product or service quality |
-| `price` | Cost and value for money |
-| `delivery` | Shipping speed and reliability |
-| `packaging` | Packaging condition |
-| `usability` | Ease of use |
-| `support` | Customer service |
-| `experience` | Overall experience |
+| Aspect       | Description                    |
+| ------------ | ------------------------------ |
+| `quality`    | Product or service quality     |
+| `price`      | Cost and value for money       |
+| `delivery`   | Shipping speed and reliability |
+| `packaging`  | Packaging condition            |
+| `usability`  | Ease of use                    |
+| `support`    | Customer service               |
+| `experience` | Overall experience             |
 
 ### Sentiment Labels
 
@@ -493,11 +511,11 @@ Closed aspect set for consistency:
 
 ### Dataset Splits
 
-| Split | Samples | Percentage |
-|-------|---------|------------|
-| Train | ~8,000 | 80% |
-| Validation | ~1,000 | 10% |
-| Test | ~1,000 | 10% |
+| Split      | Samples | Percentage |
+| ---------- | ------- | ---------- |
+| Train      | ~8,000  | 80%        |
+| Validation | ~1,000  | 10%        |
+| Test       | ~1,000  | 10%        |
 
 ---
 
@@ -576,21 +594,21 @@ ReviewMind/
 
 ### Aspect Extraction & Sentiment Classification
 
-| Metric | Score |
-|--------|-------|
-| **Aspect Extraction F1** | 0.87 |
-| **Sentiment Accuracy** | 0.89 |
-| **Aspect-Sentiment Joint Accuracy** | 0.82 |
+| Metric                              | Score |
+| ----------------------------------- | ----- |
+| **Aspect Extraction F1**            | 0.87  |
+| **Sentiment Accuracy**              | 0.89  |
+| **Aspect-Sentiment Joint Accuracy** | 0.82  |
 
 ### Rating Prediction
 
-| Metric | Score |
-|--------|-------|
-| **MAE (Mean Absolute Error)** | 0.31 |
-| **RMSE (Root Mean Square Error)** | 0.42 |
-| **R² Score** | 0.88 |
-| **Accuracy ±0.5 stars** | 89% |
-| **Accuracy ±1.0 stars** | 97% |
+| Metric                            | Score |
+| --------------------------------- | ----- |
+| **MAE (Mean Absolute Error)**     | 0.31  |
+| **RMSE (Root Mean Square Error)** | 0.42  |
+| **R² Score**                      | 0.88  |
+| **Accuracy ±0.5 stars**           | 89%   |
+| **Accuracy ±1.0 stars**           | 97%   |
 
 ### Inference Performance
 
@@ -635,6 +653,7 @@ pylint src/ api/
 ### Configuration Management
 
 Edit `configs/ensemble_config.yaml` for:
+
 - Hyperparameter tuning
 - Feature engineering adjustments
 - Data path configuration
@@ -660,6 +679,7 @@ Comprehensive documentation available in the `docs/` directory:
 ## 🗺️ Roadmap
 
 ### Phase 1: Backend (Completed ✅)
+
 - [x] Fine-tune Qwen2.5-7B for aspect extraction
 - [x] Build ensemble rating prediction model
 - [x] Create FastAPI backend
@@ -668,6 +688,7 @@ Comprehensive documentation available in the `docs/` directory:
 - [x] Write documentation
 
 ### Phase 2: Frontend (In Progress 🚧)
+
 - [ ] Next.js application setup
 - [ ] Review input interface
 - [ ] Results visualization
@@ -675,6 +696,7 @@ Comprehensive documentation available in the `docs/` directory:
 - [ ] Historical analytics
 
 ### Phase 3: Deployment (Planned 📋)
+
 - [ ] Docker containerization
 - [ ] Kubernetes orchestration
 - [ ] CI/CD pipeline
@@ -683,6 +705,7 @@ Comprehensive documentation available in the `docs/` directory:
 - [ ] Auto-scaling
 
 ### Phase 4: Enhancements (Future 🔮)
+
 - [ ] Multilingual expansion (Spanish, French, German)
 - [ ] Open aspect discovery
 - [ ] Confidence scores per prediction
