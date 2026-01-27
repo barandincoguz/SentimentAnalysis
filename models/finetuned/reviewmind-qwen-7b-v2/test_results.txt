@@ -1,0 +1,5 @@
+Test Loss: 0.3724
+Test Perplexity: 1.45
+
+Full Results:
+{'test_loss': 0.3724060654640198, 'test_runtime': 341.5179, 'test_samples_per_second': 1.613, 'test_steps_per_second': 1.613, 'epoch': 2.2727272727272725}

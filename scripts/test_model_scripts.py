@@ -1,21 +1,18 @@
-# scripts/test_model_load.py
-
-from transformers import AutoModelForCausalLM, AutoTokenizer
+from transformers import AutoTokenizer, AutoModelForCausalLM
 import torch
 
-MODEL_ID = "qwen/Qwen2.5-7B-Instruct"
+MODEL_DIR = "../models/base/qwen2.5-7b"
 
-print("Loading tokenizer...")
 tokenizer = AutoTokenizer.from_pretrained(
-    MODEL_ID,
+    MODEL_DIR,
     trust_remote_code=True
 )
 
-print("Loading model...")
 model = AutoModelForCausalLM.from_pretrained(
-    MODEL_ID,
-    torch_dtype=torch.bfloat16,
+    MODEL_DIR,
+    dtype=torch.float16,
+    device_map="mps",
     trust_remote_code=True
-).to("mps")
+)
 
 print("✅ Model loaded successfully on MPS")

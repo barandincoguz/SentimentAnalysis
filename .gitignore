@@ -5,22 +5,73 @@ __pycache__/
 *.pyd
 .env
 .venv
+env/
+venv/
 
 # Data
 data/raw/*
 data/processed/*
 data/splits/*
+data/feedback_loop.csv
+data/ready/*.jsonl
 
-# Models
-models/base/*
-models/finetuned/*
+# Models - Keep structure but ignore large model files
+models/base/**/*.bin
+models/base/**/*.safetensors
+models/base/**/*.pt
+models/base/**/*.pth
+models/base/**/*.model
+models/base/**/*.onnx
+models/finetuned/**/*.bin
+models/finetuned/**/*.safetensors
+models/finetuned/**/*.pt
+models/finetuned/**/*.pth
+models/final/**/*.bin
+models/final/**/*.safetensors
+models/final/**/*.pt
+models/final/**/*.pth
+models/rating/**/*.cbm
+models/rating/**/*.json
+models/rating_production/**/*.cbm
+models/rating_production/**/*.txt
+models/rating_production/**/*.json
+models/rating_production/**/*.csv
+
+# Training outputs
+src/training/catboost_info/
+experiments/
+*.ckpt
+*.safetensors
+checkpoint-*/
+runs/
+wandb/
 
 # Logs
 *.log
+logs/
 
 # OS
 .DS_Store
+Thumbs.db
 
 # Editors
 .vscode/
 .idea/
+*.swp
+*.swo
+*~
+
+# Jupyter
+.ipynb_checkpoints/
+*.ipynb
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+
+# Build
+dist/
+build/
+*.egg-info/
