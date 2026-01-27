@@ -61,7 +61,7 @@ def health_check():
     status = "ready" if "model" in pipeline_instance else "loading_or_failed"
     return {"status": status}
 
-@app.post("/predict", response_model=ReviewResponse)
+@app.post("/analyze", response_model=ReviewResponse)
 def analyze_review(request: ReviewRequest):
     if "model" not in pipeline_instance:
         raise HTTPException(status_code=503, detail="Inference Model is loading or failed.")
@@ -85,8 +85,8 @@ def analyze_review(request: ReviewRequest):
         logger.error(f"Prediction Error: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
-@app.post("/predict/batch", response_model=BatchReviewResponse)
-def predict_batch(request: BatchReviewRequest):
+@app.post("/analyze/batch", response_model=BatchReviewResponse)
+def analyze_batch(request: BatchReviewRequest):
     if "model" not in pipeline_instance:
         raise HTTPException(status_code=503, detail="Model not ready")
     
