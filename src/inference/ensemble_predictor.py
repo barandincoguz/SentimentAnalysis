@@ -1,6 +1,7 @@
 """
 Inference script for ensemble rating prediction.
-Updated to use dynamic weights and Business Rules from config.
+HYBRID ENGINE: Blends ML Model predictions with Weighted Sentiment Analysis.
+No hardcoded 'if-else' rules. Pure mathematics.
 """
 
 import os
@@ -25,14 +26,21 @@ class EnsembleRatingPredictor:
             model_dir = self.config.model.output_dir
         self.model_dir = Path(model_dir)
 
-        # 1. Load Artifacts
+        # 1. Artifacts Yükle
         self._load_artifacts()
 
-        # 2. Init Feature Extractor
+        # 2. Feature Extractor
         self.feature_extractor = ProductionFeatureExtractor(self.config)
+        
+        # 3. Kritik Konseptleri Hazırla (Hız için set'e çeviriyoruz)
+        self.critical_keywords = set()
+        if self.config.business_rules.enabled:
+            for group in self.config.business_rules.critical_concepts.values():
+                self.critical_keywords.update(group)
 
         print(f"✅ Ensemble predictor loaded from: {self.model_dir}")
         print(f"⚖️  Active Weights: {self.weights}")
+        print(f"🔑 Critical Keywords Loaded: {len(self.critical_keywords)}")
 
     def _load_artifacts(self):
         """Load models, scaler and metadata."""
@@ -58,64 +66,58 @@ class EnsembleRatingPredictor:
 
         self.lgb_model = lgb.Booster(model_file=str(self.model_dir / "lgb_prod.txt"))
 
-    def _apply_business_rules(self, rating: float, aspects: List[Dict]) -> float:
+    def _calculate_theoretical_score(self, aspects: List[Dict]) -> float:
         """
-        Applies logic to penalize or boost rating based on business rules.
+        Aspect sentimentlerine göre saf matematiksel puan hesaplar.
+        Kritik aspectler (pil, ekran vb.) 2 kat ağırlıklı etki eder.
         """
-        if not self.config.business_rules.enabled:
-            return rating
+        if not aspects:
+            return 3.0  # Nötr başlangıç
 
-        rules = self.config.business_rules
+        total_score = 0.0
+        total_weight = 0.0
+
+        for asp in aspects:
+            text = asp.get("aspect", "").lower()
+            sentiment = asp.get("sentiment", "neutral")
+
+            # 1. Temel Puan
+            if sentiment == "positive":
+                base_score = 5.0
+            elif sentiment == "negative":
+                base_score = 1.0
+            else:
+                base_score = 3.0
+
+            # 2. Ağırlık Belirleme (Kritik mi?)
+            # Config'deki 'critical_concepts' listesine bakar
+            is_critical = any(k in text for k in self.critical_keywords)
+            weight = 2.0 if is_critical else 1.0
+
+            total_score += base_score * weight
+            total_weight += weight
+
+        if total_weight == 0:
+            return 3.0
+
+        return total_score / total_weight
+
+    def _blend_predictions(self, model_rating: float, aspects: List[Dict]) -> float:
+        """
+        Model tahmini ile Teorik Skoru harmanlar.
+        """
+        # Teorik (Matematiksel) Skor
+        theory_rating = self._calculate_theoretical_score(aspects)
+
+        # BLENDING ORANI
+        # Model veriye dayalıdır (%70 güven), Teori mantığa dayalıdır (%30 güven).
+        # Bu oran modelin saçmalamasını engeller ama modelin ince ayarlarını da ezmez.
+        alpha = 0.70  
         
-        # --- KURAL 1: SINGLE ASPECT CALIBRATION (YENİ) ---
-        # "Good", "Bad" gibi kısa yorumlarda puanı düzeltir.
-        calibration = rules.single_aspect_correction
-        if calibration.get("enabled", True):
-            # Sadece 1 aspect varsa ve adı "overall" ise
-            if len(aspects) == 1:
-                asp = aspects[0]
-                aspect_name = asp.get("aspect", "").lower()
-                sentiment = asp.get("sentiment", "").lower()
-                target_name = calibration.get("target_aspect", "overall")
+        final_rating = (alpha * model_rating) + ((1 - alpha) * theory_rating)
 
-                if aspect_name == target_name:
-                    if sentiment == "positive":
-                        min_score = calibration.get("min_positive_score", 4.0)
-                        # Eğer model 3.25 verdiyse, bunu 4.0'a çek. Ama model 4.5 verdiyse dokunma.
-                        if rating < min_score:
-                            # print(f"📈 Boost Applied: 'overall' positive detected. {rating} -> {min_score}")
-                            rating = min_score
-                    
-                    elif sentiment == "negative":
-                        max_score = calibration.get("max_negative_score", 2.0)
-                        # Eğer model 2.5 verdiyse, bunu 2.0'a çek.
-                        if rating > max_score:
-                            rating = max_score
-
-        # --- KURAL 2: CRITICAL CONCEPT PENALTY (ESKİ) ---
-        concept_map = rules.critical_concepts
-        penalty_val = rules.penalties.get("critical_negative_penalty", 1.5)
-        rating_cap = rules.penalties.get("max_rating_cap", 3.0)
-
-        penalty_applied = False
-        
-        for item in aspects:
-            asp_name = item.get("aspect", "").lower()
-            sentiment = item.get("sentiment", "").lower()
-
-            if sentiment == 'negative':
-                for group_name, keywords in concept_map.items():
-                    if any(keyword in asp_name for keyword in keywords):
-                        rating -= penalty_val
-                        if rating > rating_cap:
-                            rating = rating_cap
-                        penalty_applied = True
-                        break 
-            
-            if penalty_applied:
-                break
-
-        return rating 
+        # Uç durum koruması (Çok nadir durumlar için)
+        return float(np.clip(final_rating, 1.0, 5.0))
 
     def predict_single(self, item: Dict[str, Any]) -> float:
         """Predict rating for a single review."""
@@ -140,20 +142,17 @@ class EnsembleRatingPredictor:
         p_cat = self.cat_model.predict(X_scaled)[0]
         p_lgb = self.lgb_model.predict(X_scaled.values)[0]
 
-        # 4. Ensemble
-        rating = (p_xgb * self.weights['xgb']) + \
-                 (p_cat * self.weights['cat']) + \
-                 (p_lgb * self.weights['lgb'])
+        # 4. Ensemble (Ham Model Çıktısı)
+        model_rating = (p_xgb * self.weights['xgb']) + \
+                       (p_cat * self.weights['cat']) + \
+                       (p_lgb * self.weights['lgb'])
+        
+        model_rating = np.clip(model_rating, 1.0, 5.0)
 
-        # 5. Clip (Pre-Rules)
-        clip_config = self.config.ensemble.clip_predictions
-        rating = np.clip(rating, clip_config.min, clip_config.max)
+        # 5. Hybrid Blending (Matematiksel Düzeltme)
+        final_rating = self._blend_predictions(model_rating, item.get("aspects", []))
 
-        # 6. Apply Business Rules
-        rating = self._apply_business_rules(rating, item.get("aspects", []))
-
-        # 7. Final Clip
-        return float(np.clip(rating, 1.0, 5.0))
+        return round(final_rating, 2)
 
     def predict_batch(self, items: List[Dict[str, Any]]) -> np.ndarray:
         """Batch prediction."""
@@ -175,18 +174,14 @@ class EnsembleRatingPredictor:
         p_cat = self.cat_model.predict(X_scaled)
         p_lgb = self.lgb_model.predict(X_scaled.values)
 
-        ratings = (p_xgb * self.weights['xgb']) + \
-                  (p_cat * self.weights['cat']) + \
-                  (p_lgb * self.weights['lgb'])
+        model_ratings = (p_xgb * self.weights['xgb']) + \
+                        (p_cat * self.weights['cat']) + \
+                        (p_lgb * self.weights['lgb'])
 
-        clip_config = self.config.ensemble.clip_predictions
-        ratings = np.clip(ratings, clip_config.min, clip_config.max)
-
-        # Apply Business Rules Row by Row (Batch için loop gereklidir)
         final_ratings = []
-        for i, r in enumerate(ratings):
+        for i, r in enumerate(model_ratings):
+            r = np.clip(r, 1.0, 5.0)
             aspects = items[i].get("aspects", [])
-            adjusted_r = self._apply_business_rules(r, aspects)
-            final_ratings.append(adjusted_r)
+            final_ratings.append(self._blend_predictions(r, aspects))
 
         return np.array(final_ratings)

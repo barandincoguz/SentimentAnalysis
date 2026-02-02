@@ -3,7 +3,20 @@ Refactored ensemble training script with modular architecture.
 Production-ready rating prediction for ReviewMind project.
 Version: 7.3 (Merged Train+Val for Maximum Performance)
 """
+import sys
 import os
+
+# --- PATH DÜZELTME (BU KISMI EKLE) ---
+# Şu anki dosyanın yolu: .../src/training/train_ensemble_refactored.py
+current_dir = os.path.dirname(os.path.abspath(__file__))
+# İki üst klasöre çık (.../src/training -> .../src -> .../ProjeAnaDizini)
+project_root = os.path.abspath(os.path.join(current_dir, "../../"))
+
+# Eğer proje ana dizini yollarda yoksa ekle
+if project_root not in sys.path:
+    sys.path.insert(0, project_root)
+# --------------------------------------
+
 import pickle
 import numpy as np
 import pandas as pd
@@ -14,6 +27,7 @@ from sklearn.metrics import mean_absolute_error
 import warnings
 warnings.filterwarnings('ignore')
 
+# Artık 'src' modülünü bulabilir
 from src.model.config import load_config
 from src.data.ensemble_data_loader import EnsembleDataLoader
 from src.model.ensemble_trainer import EnsembleTrainer
@@ -68,25 +82,9 @@ def main():
     print("   🔹 Loading Train Split...")
     X_train_part, y_train_part, _ = data_loader.load_train_data(verbose=False)
 
-    # 2. Val Setini Yükle
+    # 2. Val Setini Yükle (Artık doğrudan load_val_data metodunu kullanıyoruz)
     print("   🔹 Loading Val Split...")
-    try:
-        # Config'deki isimlendirmeye göre train_json_path kullanıyoruz
-        original_train_path = config.data.train_json_path
-        config.data.train_json_path = config.data.val_json_path
-    except AttributeError:
-        # Alternatif: config yapında isim farklıysa burayı güncelle
-        original_train_path = config.data.train_file
-        config.data.train_file = config.data.val_file
-
-    val_loader = EnsembleDataLoader(config)
-    X_val_part, y_val_part, _ = val_loader.load_train_data(verbose=False)
-
-    # Config'i geri al
-    try:
-        config.data.train_json_path = original_train_path
-    except:
-        config.data.train_file = original_train_path
+    X_val_part, y_val_part, _ = data_loader.load_val_data(verbose=False)
 
     # 3. BİRLEŞTİRME (HATA BURADAYDI)
     # X bir DataFrame olduğu için pd.concat uygundur

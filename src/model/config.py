@@ -96,7 +96,6 @@ class FeaturesConfig:
 
 @dataclass
 class XGBoostConfig:
-    """XGBoost model configuration."""
     objective: str
     param_grid: Dict[str, List[Any]]
     n_iter: int
@@ -104,22 +103,21 @@ class XGBoostConfig:
 
 @dataclass
 class CatBoostConfig:
-    """CatBoost model configuration."""
-    iterations: int
-    learning_rate: float
-    depth: int
     loss_function: str
+    iterations: int
     early_stopping_rounds: int
+    n_iter: int  # YENİ
+    param_grid: Dict[str, List[Any]] # YENİ
+    # learning_rate ve depth'i kaldırdık çünkü artık grid içinde
 
 
 @dataclass
 class LightGBMConfig:
-    """LightGBM model configuration."""
     n_estimators: int
-    learning_rate: float
-    max_depth: int
-    num_leaves: int
     early_stopping_rounds: int
+    n_iter: int # YENİ
+    param_grid: Dict[str, List[Any]] # YENİ
+    # learning_rate vb. kaldırdık, grid içinde
 
 
 @dataclass
